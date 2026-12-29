@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id          String   @id @default("me")
+  name        String
+  degree      String
+  university  String
+  gradYear    Int
+  cgpa        Float
+  location    String
+  email       String
+  linkedin    String
+  skills      String   // JSON array
+  internships String   // JSON array
+  updatedAt   DateTime @updatedAt
+}
+
+model Company {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  slug          String   @unique
+  tier          String   // maang | bigtech | hft | ai | fintech | indian
+  priority      Int      @default(50)
+  industry      String?
+  hq            String?
+  careersUrl    String?
+  sourceType    String?  // greenhouse | lever | ashby | custom | manual
+  sourceKey     String?  // board slug for the ATS
+  active        Boolean  @default(true)
+  notes         String?
+  jobs          Job[]
+  scans         ScanRun[]
+  createdAt     DateTime @default(now())
+}
+
+model Job {
+  id             String   @id @default(cuid())
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id])
+  externalId     String
+  title          String
+  category       String   // swe | aiml | hft | data | infra | other
+  country        String?
+  city           String?
+  workMode       String?  // remote | hybrid | onsite
+  description    String   // plain text (truncated)
+  descriptionUrl String
+  applicationUrl String
+  baseSalary     Int?
+  totalComp      Int?
+  salaryCurrency String?
+  salaryInrEq    Int?
+  compConfidence String?  // verified | estimated | undisclosed
+  visaSponsor    String?  // yes | no | unknown
+  sourceName     String   // greenhouse | lever | ashby | manual
+  postedAt       DateTime?
+  discoveredAt   DateTime @default(now())
+  deadlineAt     DateTime?
+  status         String   @default("open") // open | closed | expired
+  eligibility    String   @default("needs_verification") // confirmed | needs_verification | not_eligible
+  eligibilityReason String?
+  matchScore     Int?
+  matchBreakdown String?  // JSON
+  isNewGrad      Boolean  @default(false)
+  requiresExp    Boolean  @default(false)
+  requiresAdvancedDegree Boolean @default(false)
+  gradYear       Int?     // detected graduation year
+  lastSeenAt     DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  history        JobHistory[]
+  applications   Application[]
+
+  @@unique([companyId, externalId])
+  @@index([status, discoveredAt])
+  @@index([category, discoveredAt])
+  @@index([matchScore])
+}
+
+model JobHistory {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  field     String
+  oldValue  String?
+  newValue  String?
+  changedAt DateTime @default(now())
+}
+
+model Application {
+  id         String   @id @default(cuid())
+  jobId      String
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  stage      String   @default("discovered")
+  recruiter  String?
+  referral   String?
+  appliedAt  DateTime?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model ScanRun {
+  id          String   @id @default(cuid())
+  companyId   String?
+  company     Company? @relation(fields: [companyId], references: [id])
+  source      String
+  startedAt   DateTime @default(now())
+  finishedAt  DateTime?
+  status      String   @default("running") // running | success | failed
+  totalFetched Int     @default(0)
+  newJobs     Int      @default(0)
+  updatedJobs Int      @default(0)
+  error       String?
+}
+
+model Setting {
+  key   String @id
+  value String
+}
